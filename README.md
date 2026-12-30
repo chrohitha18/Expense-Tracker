@@ -43,17 +43,30 @@ Open [http://127.0.0.1:5000](http://127.0.0.1:5000) while the server is running.
 | Linear search | Filter transactions by description/category/type, O(n) |
 | Sorting | Python sorted(), O(n log n) worst case |
 
-## Source files
+## Project structure
 
-- [app.py](app.py) — Flask routes and account handling
-- [database.py](database.py) — SQLite / PostgreSQL tables and connection
-- [operations.py](operations.py) — validation, summaries, search and sort
-- [dashboard.html](dashboard.html) — frontend template
-- [style.css](style.css) — responsive styling
-- [script.js](script.js) — API calls and dashboard interactions
-- [test_app.py](test_app.py) — automated API tests
+```text
+Expense-Tracker/
+├── backend/
+│   ├── __init__.py
+│   ├── app.py           # Flask routes and authentication
+│   ├── database.py      # SQLite / PostgreSQL connections
+│   └── operations.py    # Validation, search, sort and summaries
+├── frontend/
+│   ├── dashboard.html   # HTML template
+│   ├── style.css        # Responsive styles
+│   └── script.js        # JavaScript and API calls
+├── tests/
+│   └── test_app.py      # Automated API tests
+├── app.py               # Simple run command
+├── requirements.txt
+├── render.yaml
+└── README.md
+```
 
-Run tests: `python -m unittest -v`.
+Explore [backend](backend/), [frontend](frontend/) and [tests](tests/).
+
+Run tests: `python -m unittest discover -s tests -v`.
 
 ## Deployment and data
 
@@ -67,4 +80,4 @@ For your own deployment, add environment variables `SECRET_KEY` (random secret),
 
 This branch uses a separate database at `instance/expense.sqlite` by default. Back up that directory for persistence. Do not point this version at the original Node application's database: legacy account passwords and transaction records require a separately tested migration. The original branch and deployment are preserved intentionally. This is a portfolio project, not a banking platform; production deployment needs rate limiting, HTTPS, monitoring and backups.
 
-The legacy Node and React folders remain in the branch for review, but are not used by Flask.
+The original Node and React version remains available on the main branch. The Flask application does not use npm packages.
