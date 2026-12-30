@@ -7,7 +7,7 @@ class TrackerTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.path = str(Path(self.temp.name) / "test.sqlite")
-        self.app = create_app({"TESTING": True, "DATABASE": self.path, "SECRET_KEY": "test"})
+        self.app = create_app({"TESTING": True, "DATABASE": self.path, "DATABASE_URL": None, "SECRET_KEY": "test"})
         self.client = self.app.test_client()
         self.headers = {}
     def tearDown(self):
@@ -42,7 +42,7 @@ class TrackerTests(unittest.TestCase):
         self.assertEqual(self.client.get("/").status_code,200)
         self.assertEqual(self.client.get("/api/health").json["status"],"ok")
         self.register(self.client,"alice")
-        app = create_app({"TESTING":True,"DATABASE":self.path,"SECRET_KEY":"test"})
+        app = create_app({"TESTING":True,"DATABASE":self.path,"DATABASE_URL":None,"SECRET_KEY":"test"})
         client = app.test_client()
         csrf = client.get("/api/session").json["csrf"]
         self.assertEqual(client.post("/api/login",json={"username":"alice","password":"password123"},headers={"X-CSRF-Token":csrf}).status_code,200)

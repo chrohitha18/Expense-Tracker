@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent
 def create_app(config=None):
     app = Flask(__name__, template_folder=str(ROOT), static_folder=None)
     data_dir = Path(os.environ.get("EXPENSE_DATA_DIR", ROOT / "instance"))
-    app.config.update(DATABASE=str(data_dir / "expense.sqlite"), SECRET_KEY=os.environ.get("SECRET_KEY"),
+    app.config.update(DATABASE=str(data_dir / "expense.sqlite"), DATABASE_URL=os.environ.get("DATABASE_URL"), SECRET_KEY=os.environ.get("SECRET_KEY"),
                       SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
                       SESSION_COOKIE_SECURE=os.environ.get("HTTPS_ONLY") == "1", MAX_CONTENT_LENGTH=65536)
     if config:
@@ -37,7 +37,7 @@ def create_app(config=None):
     @app.before_request
     def protect():
         if request.path.startswith("/api/"):
-            if request.method not in ("GET", "HEAD") and request.headers.get("X-CSRF-Token") != session.get("csrf", ""):
+            if request.method not in ("GET", "HEAD") and (not session.get("csrf") or request.headers.get("X-CSRF-Token") != session["csrf"]):
                 return jsonify(error="Refresh the page and try again."), 403
             if request.path not in ("/api/session", "/api/login", "/api/register", "/api/health") and not session.get("user"):
                 return jsonify(error="Please sign in."), 401
@@ -55,7 +55,7 @@ def create_app(config=None):
     @app.get("/api/health")
     def health():
         db().execute("SELECT 1")
-        return jsonify(status="ok")
+        return jsonify(status="ok", storage="postgresql" if app.config.get("DATABASE_URL") else "sqlite")
 
     @app.get("/api/session")
     def status():
@@ -67,6 +67,8 @@ def create_app(config=None):
     @app.post("/api/login")
     def login():
         data = request.get_json(silent=True) or {}
+        if not isinstance(data, dict):
+            return jsonify(error="Invalid request data."), 400
         username = str(data.get("username", "")).strip().lower()
         password = str(data.get("password", ""))
         if not 3 <= len(username) <= 50 or not 8 <= len(password) <= 128:
@@ -110,7 +112,10 @@ def create_app(config=None):
     @app.put("/api/transactions/<int:item_id>")
     def save(item_id=None):
         try:
-            values = validate(request.get_json(silent=True) or {})
+            data = request.get_json(silent=True) or {}
+            if not isinstance(data, dict):
+                raise ValueError("Invalid data")
+            values = validate(data)
         except (ValueError, TypeError):
             return jsonify(error="Enter a valid description, category, type, date and positive amount (2 decimals max)."), 400
         if item_id is None:
@@ -133,6 +138,8 @@ def create_app(config=None):
     @app.post("/api/budget")
     def budget():
         data = request.get_json(silent=True) or {}
+        if not isinstance(data, dict):
+            return jsonify(error="Invalid request data."), 400
         try:
             month = date.fromisoformat(data.get("month", "") + "-01").strftime("%Y-%m")
             amount = cents(data.get("amount"))

@@ -1,20 +1,16 @@
 services:
   - type: web
-    name: fintrack-backend
-    runtime: node
+    name: expense-tracker-flask
+    runtime: python
+    branch: python-flask
     plan: free
-    rootDir: backend
-    buildCommand: npm install
-    startCommand: node server.js
-    healthCheckPath: /health
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn 'app:create_app()'
+    healthCheckPath: /api/health
     envVars:
-      - key: NODE_ENV
-        value: production
-      - key: JWT_SECRET
+      - key: SECRET_KEY
         generateValue: true
-      - key: JWT_EXPIRES_IN
-        value: 7d
-      - key: CLIENT_URL
-        sync: false # Update this to your frontend URL after deployment
-      - key: DB_PATH
-        value: database.sqlite
+      - key: HTTPS_ONLY
+        value: "1"
+      - key: DATABASE_URL
+        sync: false
